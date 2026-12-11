@@ -1,15 +1,26 @@
-# Segurança e Limitações Documentadas (Fase 1)
+# Segurança e Limitações Documentadas (Fase 2.1 — Fundação de Dados Backend)
 
-## 1. Princípios Aplicados Desde a Fundação
+## 1. Princípios de Segurança Implementados
 
-- Nenhum segredo, chave de API ou credencial é guardado ou exposto no frontend.
-- Não existe simulação falsa de login, palavras-passe nem tokens de autenticação fictícios.
-- Não existem endpoints administrativos desprotegidos no servidor.
-- Todos os formulários executam validação estruturada (`packages/validation`) e exigem confirmação explícita antes de alterar o estado.
-- Módulos externos não executam código arbitrário nem possuem acesso direto à base de dados.
+- **Isolamento Multi-Tenant via Row-Level Security (RLS)**:
+  - As tabelas que armazenam dados de inquilinos (`CoreUser`, `ModuleInstallation`, `AuditLog`) têm `ENABLE ROW LEVEL SECURITY` e `FORCE ROW LEVEL SECURITY` aplicados via migração nativa PostgreSQL.
+  - O acesso seguro aos dados é gerido pelo `TenantContextService`, definindo o contexto de sessão local (`set_config('app.current_org', <orgId>, true)`) dentro de transações dedicadas.
+- **Armazenamento de Credenciais**:
+  - Palavras-passe são armazenadas exclusivamente através de funções de derivação de chaves resistentes a hardware com **Argon2id** (`argon2.argon2id`).
+  - A entidade `Session` guarda apenas o hash criptográfico do token (`tokenHash`), impedindo que tokens de sessão em texto claro fiquem expostos na base de dados.
+- **Preparação para MFA e Auditoria**:
+  - O modelo `CoreUser` já inclui os campos de preparação para autenticação multifatorial (`mfaEnabled`, `mfaSecret`).
+  - O modelo `AuditLog` regista ator, ação, entidade, ID da entidade e metadados contextuais em JSONB.
+- **Credenciais e Segredos**:
+  - Nenhum segredo ou credencial real é mantido no repositório. O ficheiro `.env.example` documenta unicamente credenciais de desenvolvimento local claramente rotuladas.
+  - O seed de desenvolvimento recusa-se a executar se a variável `SEED_PLATFORM_ADMIN_PASSWORD` não for explicitamente injetada.
 
-## 2. Limitações do Ambiente Atual
+## 2. Limitações Desta Entrega (Fase 2.1)
 
-- **Base de dados PostgreSQL / Prisma**: O servidor PostgreSQL e o utilitário Prisma CLI não se encontram disponíveis neste contentor. Foi criado o esquema conceptual em `database/schema.prisma`, enquanto a aplicação opera com dados de demonstração em memória claramente identificados como tal.
-- **Backend HTTP (`apps/api`)**: Nesta primeira etapa não foi iniciado um servidor administrativo sem autenticação para evitar endpoints desprotegidos. A implementação da camada API ocorrerá em conjunto com o sistema real de autenticação e isolamento multi-organização.
-- **Execução e instalação real de módulos**: O catálogo de módulos e a respetiva ativação/desativação operam sobre registos demonstrativos do manifesto SDK, sem descarga nem execução dinâmica de pacotes externos.
+- **Endpoints de Negócio e Autenticação (Fase 2.2+)**:
+  - Nesta entrega 2.1, a aplicação backend em `apps/api` disponibiliza unicamente `AppModule`, `PrismaModule` e `HealthModule` (`GET /health`).
+  - Os endpoints de autenticação (login, emissão de tokens de sessão, refresh e logout) e a gestão CRUD de Organizações via API serão introduzidos nas próximas entregas.
+- **Superutilizadores PostgreSQL em Ambientes Locais**:
+  - Em ambientes de desenvolvimento com PostgreSQL, se a ligação for efetuada com privilégios de superutilizador, o motor do PostgreSQL ignora as políticas RLS. O papel da base de dados deve estar configurado com `NOSUPERUSER NOBYPASSRLS` para garantir a execução estrita do RLS.
+- **Frontend SPA**:
+  - O frontend permanece desacoplado operando com dados de demonstração em memória até que os endpoints de integração da API sejam disponibilizados.

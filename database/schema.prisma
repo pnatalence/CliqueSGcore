@@ -1,7 +1,7 @@
-// Blueprint conceptual da base de dados do Core Clique SG (PostgreSQL + Prisma).
-// NOTA DE AMBIENTE: PostgreSQL e Prisma CLI não estão instalados neste contentor de execução.
-// Este ficheiro documenta o modelo relacional previsto para execução em ambiente externo
-// ou numa etapa futura com base de dados dedicada.
+// ==============================================================================
+// CLIQUE SG — SCHEMA DA BASE DE DADOS RELACIONAL (PostgreSQL + Prisma)
+// Fase 2.1: Fundação de Dados e Isolamento Multi-Tenant
+// ==============================================================================
 
 generator client {
   provider = "prisma-client-js"
@@ -25,10 +25,10 @@ enum OrganizationStatus {
 }
 
 enum UserRole {
-  ADMINISTRADOR_CORE
-  GESTOR_ORGANIZACAO
-  OPERADOR
-  AUDITOR
+  platform_admin
+  org_admin
+  secretaria
+  formador
 }
 
 enum UserStatus {
@@ -58,29 +58,51 @@ model Organization {
   sector            String
   deploymentProfile DeploymentProfile  @default(CLOUD)
   contactEmail      String
-  country           String             @default("Portugal")
+  country           String
+  currency          String             @default("AOA")
   status            OrganizationStatus @default(ATIVA)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
-  users             CoreUser[]
+  users               CoreUser[]
   moduleInstallations ModuleInstallation[]
-  auditLogs         AuditLog[]
+  auditLogs           AuditLog[]
 }
 
 model CoreUser {
   id             String       @id @default(cuid())
   fullName       String
-  email          String       @unique
-  role           UserRole     @default(OPERADOR)
+  email          String
+  passwordHash   String
+  mfaEnabled     Boolean      @default(false)
+  mfaSecret      String?
+  role           UserRole     @default(formador)
   status         UserStatus   @default(ATIVO)
   department     String?
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sessions       Session[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
   @@index([organizationId])
+  @@unique([organizationId, email])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       CoreUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
 }
 
 model ModuleRegistry {
@@ -99,32 +121,35 @@ model ModuleRegistry {
 }
 
 model ModuleInstallation {
-  id             String              @id @default(cuid())
-  organizationId String
-  moduleId       String
+  id               String              @id @default(cuid())
+  organizationId   String
+  moduleId         String
   installedVersion String
-  status         ModuleInstallStatus @default(INSTALADO)
-  settingsJson   Json?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  status           ModuleInstallStatus @default(INSTALADO)
+  settingsJson     Json?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
-  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  module         ModuleRegistry      @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  module       ModuleRegistry @relation(fields: [moduleId], references: [id], onDelete: Restrict)
 
+  @@index([organizationId])
   @@unique([organizationId, moduleId])
 }
 
 model AuditLog {
-  id             String       @id @default(cuid())
-  organizationId String
-  actorId        String?
-  actorName      String
+  id             String        @id @default(cuid())
+  actor          String
   action         String
-  target         String
-  severity       String       @default("info")
-  createdAt      DateTime     @default(now())
+  entity         String
+  entityId       String
+  organizationId String?
+  metadata       Json?
+  createdAt      DateTime      @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@index([organizationId])
   @@index([organizationId, createdAt])
+  @@index([entity, entityId])
 }

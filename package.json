@@ -8,15 +8,29 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
-    "test": "tsx --test packages/validation/validators.test.ts packages/module-sdk/compatibility.test.ts core/state/coreReducer.test.ts core/help/howToEngine.test.ts"
+    "lint": "tsc --noEmit && tsc -p apps/api/tsconfig.json --noEmit",
+    "test": "tsx --test packages/validation/validators.test.ts packages/module-sdk/compatibility.test.ts core/state/coreReducer.test.ts core/help/howToEngine.test.ts apps/api/src/prisma/tenant-context.spec.ts apps/api/test/tenant-isolation.integration.test.ts apps/api/test/health.e2e.test.ts",
+    "start:api": "tsx apps/api/src/main.ts",
+    "build:api": "tsc -p apps/api/tsconfig.json",
+    "prisma:migrate": "prisma migrate dev --schema database/schema.prisma",
+    "prisma:seed": "prisma db seed"
   },
   "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/testing": "^11.0.0",
+    "@prisma/client": "^6.4.1",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^5.0.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "argon2": "^0.45.2",
     "lucide-react": "^0.546.0",
+    "prisma": "^6.4.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {
@@ -28,5 +42,8 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
+  },
+  "prisma": {
+    "seed": "tsx database/seed.ts"
   }
 }
