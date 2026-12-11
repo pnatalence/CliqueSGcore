@@ -1,0 +1,130 @@
+// Blueprint conceptual da base de dados do Core Clique SG (PostgreSQL + Prisma).
+// NOTA DE AMBIENTE: PostgreSQL e Prisma CLI não estão instalados neste contentor de execução.
+// Este ficheiro documenta o modelo relacional previsto para execução em ambiente externo
+// ou numa etapa futura com base de dados dedicada.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DeploymentProfile {
+  CLOUD
+  OFFLINE_LAN
+  OFFLINE_INDIVIDUAL
+}
+
+enum OrganizationStatus {
+  ATIVA
+  EM_PREPARACAO
+  SUSPENSA
+}
+
+enum UserRole {
+  ADMINISTRADOR_CORE
+  GESTOR_ORGANIZACAO
+  OPERADOR
+  AUDITOR
+}
+
+enum UserStatus {
+  ATIVO
+  INATIVO
+  PENDENTE
+}
+
+enum ModuleCategory {
+  OFICIAIS
+  EXTERNOS
+  TRANSVERSAIS
+  ESPECIALIZADOS
+}
+
+enum ModuleInstallStatus {
+  INSTALADO
+  DESATIVADO
+  ATUALIZACAO_DISPONIVEL
+}
+
+model Organization {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  taxId             String
+  sector            String
+  deploymentProfile DeploymentProfile  @default(CLOUD)
+  contactEmail      String
+  country           String             @default("Portugal")
+  status            OrganizationStatus @default(ATIVA)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  users             CoreUser[]
+  moduleInstallations ModuleInstallation[]
+  auditLogs         AuditLog[]
+}
+
+model CoreUser {
+  id             String       @id @default(cuid())
+  fullName       String
+  email          String       @unique
+  role           UserRole     @default(OPERADOR)
+  status         UserStatus   @default(ATIVO)
+  department     String?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+model ModuleRegistry {
+  id                   String         @id
+  name                 String
+  description          String
+  vendor               String
+  latestVersion        String
+  category             ModuleCategory
+  minCoreVersion       String
+  databaseAccessPolicy String         @default("api_gateway_only")
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  installations        ModuleInstallation[]
+}
+
+model ModuleInstallation {
+  id             String              @id @default(cuid())
+  organizationId String
+  moduleId       String
+  installedVersion String
+  status         ModuleInstallStatus @default(INSTALADO)
+  settingsJson   Json?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  module         ModuleRegistry      @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, moduleId])
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String
+  actorId        String?
+  actorName      String
+  action         String
+  target         String
+  severity       String       @default("info")
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+}

@@ -1,11 +1,40 @@
-<div align="center">
+# Clique SG — Fundação da Plataforma Modular (PN Clique)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Fundação inicial do **Clique SG**, uma plataforma empresarial universal de gestão e integração de sistemas pertencente à **PN Clique**.
 
-  <h1>Built with AI Studio</h2>
+## Estrutura Implementada
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+```text
+clique-sg/
+├── core/                      # Estado puro do Core, seletores e dados de demonstração
+│   ├── demo-data/seed.ts
+│   └── state/coreReducer.ts
+├── packages/
+│   ├── design-system/         # Clique Design System (Material Design 3 / Azul)
+│   ├── module-sdk/            # Compatibilidade, dependências e filtros de módulos
+│   ├── types/                 # Contratos centrais e tipos do Core/SDK
+│   └── validation/            # Validadores puros para organizações, utilizadores e definições
+├── src/
+│   ├── components/            # TopBar global
+│   ├── pages/                 # Páginas do Core (Visão geral, Organizações, Utilizadores, Módulos, Integrações, Auditoria, Configurações)
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── database/
+│   └── schema.prisma          # Blueprint relacional PostgreSQL + Prisma
+└── docs/                      # Documentação técnica da arquitetura, Design System e SDK
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Scripts Principais
 
-</div>
+- `npm run dev` — Inicia o servidor de desenvolvimento Vite na porta 3000.
+- `npm run build` — Compila a aplicação para produção (`dist/`).
+- `npm run lint` — Executa verificação de tipos TypeScript (`tsc --noEmit`).
+- `npx --yes tsx --test packages/validation/validators.test.ts packages/module-sdk/compatibility.test.ts core/state/coreReducer.test.ts` — Executa os testes unitários da lógica pura.
+
+## Documentação Adicional
+
+- [Arquitetura Técnica](docs/architecture.md)
+- [Clique Design System](docs/design-system.md)
+- [Contrato Module SDK](docs/module-sdk.md)
+- [Segurança e Limitações Atuais](docs/security-and-limitations.md)
