@@ -10,8 +10,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-clique_sg_dev}
       POSTGRES_USER: ${POSTGRES_USER:-clique_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clique_dev_password}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-clique_app_dev_password}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clique_user} -d ${POSTGRES_DB:-clique_sg_dev}"]
       interval: 5s

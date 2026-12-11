@@ -110,6 +110,28 @@ describe('Tenant Isolation Integration Test (PostgreSQL RLS)', () => {
     }
   });
 
+  it('Guarda de segurança: a ligação da aplicação não pode ser superutilizador nem ter BYPASSRLS', async () => {
+    const roles = await prisma.$queryRaw<
+      Array<{ rolname: string; rolsuper: boolean; rolbypassrls: boolean }>
+    >`SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`;
+
+    assert.equal(roles.length, 1, 'Deve existir exatamente um registo em pg_roles para current_user');
+    const currentRole = roles[0];
+
+    assert.equal(
+      currentRole.rolsuper,
+      false,
+      `FALHA DE SEGURANÇA: A aplicação está ligada como superutilizador (${currentRole.rolname}). ` +
+        'Superutilizadores ignoram Row-Level Security. Utilize o papel clique_app em DATABASE_URL.',
+    );
+    assert.equal(
+      currentRole.rolbypassrls,
+      false,
+      `FALHA DE SEGURANÇA: O papel ${currentRole.rolname} possui BYPASSRLS, anulando o isolamento multi-tenant. ` +
+        'A aplicação deve ligar-se com um papel NOBYPASSRLS (clique_app).',
+    );
+  });
+
   it('Consulta no contexto da Organização A devolve apenas utilizadores da Org A', async () => {
     const usersInOrgA = await tenantService.runWithTenant(orgAId, async (tx) => {
       return tx.coreUser.findMany({

@@ -9,11 +9,12 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit && tsc -p apps/api/tsconfig.json --noEmit",
-    "test": "tsx --test packages/validation/validators.test.ts packages/module-sdk/compatibility.test.ts core/state/coreReducer.test.ts core/help/howToEngine.test.ts apps/api/src/prisma/tenant-context.spec.ts apps/api/test/tenant-isolation.integration.test.ts apps/api/test/health.e2e.test.ts",
-    "start:api": "tsx apps/api/src/main.ts",
+    "test": "tsx --env-file-if-exists=.env --test packages/validation/validators.test.ts packages/module-sdk/compatibility.test.ts core/state/coreReducer.test.ts core/help/howToEngine.test.ts apps/api/src/prisma/tenant-context.spec.ts apps/api/test/tenant-isolation.integration.test.ts apps/api/test/health.e2e.test.ts",
+    "start:api": "tsx --env-file-if-exists=.env apps/api/src/main.ts",
     "build:api": "tsc -p apps/api/tsconfig.json",
-    "prisma:migrate": "prisma migrate dev --schema database/schema.prisma",
-    "prisma:seed": "prisma db seed"
+    "prisma:migrate": "node --input-type=module --env-file-if-exists=.env -e \"import { execFileSync } from 'node:child_process'; const url = process.env.DATABASE_URL_MIGRATE || process.env.DATABASE_URL || ''; execFileSync('prisma', ['migrate', 'dev', '--schema', 'database/schema.prisma', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: url } });\"",
+    "prisma:migrate:deploy": "node --input-type=module --env-file-if-exists=.env -e \"import { execFileSync } from 'node:child_process'; const url = process.env.DATABASE_URL_MIGRATE || process.env.DATABASE_URL || ''; execFileSync('prisma', ['migrate', 'deploy', '--schema', 'database/schema.prisma', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: url } });\"",
+    "prisma:seed": "tsx --env-file-if-exists=.env database/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -44,6 +45,6 @@
     "typescript": "^7.0.2"
   },
   "prisma": {
-    "seed": "tsx database/seed.ts"
+    "seed": "tsx --env-file-if-exists=.env database/seed.ts"
   }
 }
